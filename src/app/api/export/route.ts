@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthenticatedUser } from "@/lib/auth/server";
 import {
   isIsoDateString,
   parseDashboardPeriodParams,
@@ -100,7 +101,7 @@ export async function GET(request: Request) {
   const query = parsed.data;
   const shouldArchive = query.archive === "true" || query.archive === "1";
 
-  // Authenticate privileged archive requests before doing heavy generation work
+  // Authenticate privileged archive requests (n8n secret) or interactive downloads (user session)
   if (shouldArchive) {
     const { apiSecret } = getExportArchiveEnv();
     if (!apiSecret) {
@@ -117,6 +118,14 @@ export async function GET(request: Request) {
     if (!providedKey || !secretsMatch(apiSecret, providedKey)) {
       return NextResponse.json(
         { error: "Unauthorized export archive request", traceId },
+        { status: 401 },
+      );
+    }
+  } else {
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Authentication required", traceId },
         { status: 401 },
       );
     }

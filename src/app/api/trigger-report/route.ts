@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthenticatedUser } from "@/lib/auth/server";
 import { getN8nEnv } from "@/lib/env";
 import { triggerReportRequestSchema } from "@/lib/schemas";
 
@@ -19,6 +20,14 @@ const n8nWebhookResponseSchema = z
 
 export async function POST(request: Request) {
   const traceId = crypto.randomUUID();
+
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Authentication required", traceId },
+      { status: 401 },
+    );
+  }
 
   let rawBody: unknown;
   try {

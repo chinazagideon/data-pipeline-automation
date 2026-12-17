@@ -1,12 +1,14 @@
 import { EmptyState } from "@/components/shared/empty-state";
 import { ReferenceDateBadge } from "@/components/shared/reference-date-badge";
 import { AiInsightsPanel } from "@/features/ai-insights/ai-insights-panel";
+import { UserMenu } from "@/features/auth/user-menu";
 import { DataQualityBanner } from "@/features/data-quality/data-quality-banner";
 import { ExportMenu } from "@/features/export/export-menu";
 import { PeopleOpsSection } from "@/features/people-ops/people-ops-section";
 import { PeriodSelector } from "@/features/period-selector/period-selector";
 import { DeliverySection } from "@/features/project-delivery/delivery-section";
 import { SalesSection } from "@/features/sales/sales-section";
+import { requireAuthenticatedUser } from "@/lib/auth/server";
 import {
   formatDateRangeLabel,
   parseDashboardPeriodParams,
@@ -29,6 +31,7 @@ interface DashboardPageProps {
 export default async function DashboardPage({
   searchParams,
 }: DashboardPageProps) {
+  const user = await requireAuthenticatedUser();
   const resolvedSearchParams = await searchParams;
   const referenceDate = await getLatestReferenceDate();
   const selectedPeriod = parseDashboardPeriodParams(
@@ -90,6 +93,7 @@ export default async function DashboardPage({
                   }
                   periodLabel={selectedPeriod.shortLabel}
                 />
+                <UserMenu email={user.email ?? "Signed in"} />
               </div>
             </div>
 

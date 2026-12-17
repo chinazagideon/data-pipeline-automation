@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthenticatedUser } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getReportRunById } from "@/lib/queries";
 
@@ -33,6 +34,15 @@ function formatSseEvent(event: string, data: Record<string, unknown>): string {
 
 export async function GET(request: Request) {
   const traceId = crypto.randomUUID();
+
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Authentication required", traceId },
+      { status: 401 },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const parsedRunId = runIdSchema.safeParse(searchParams.get("runId"));
 
