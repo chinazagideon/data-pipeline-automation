@@ -172,6 +172,3 @@ The engineering team must verify and sign off on all three test cases before han
 3. **Test Case 3 — Metric Calculation Validation**
 * **Procedure:** Manually calculate a sample of KPIs across Sales, Project Delivery, and People Ops from the raw source data and compare against workflow outputs.
 * **Pass Criteria:** Workflow aggregation formulas and edge-case handling match manual calculations with zero discrepancies.
-
-Instruction:
-acknowledge this context data, then lets work through what a dashboard grounded in the context of project requirements and specs would look like in practice.
