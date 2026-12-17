@@ -58,3 +58,21 @@ export function getFallbackReferenceDate(): string | null {
   }
   return raw;
 }
+
+export interface ExportArchiveEnv {
+  apiSecret?: string;
+  serviceRoleKey?: string;
+  bucket: string;
+}
+
+export function getExportArchiveEnv(): ExportArchiveEnv {
+  const apiSecret = process.env.EXPORT_API_SECRET?.trim() || undefined;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || undefined;
+  const bucket = process.env.SUPABASE_EXPORT_BUCKET?.trim() || "exports";
+
+  return {
+    apiSecret,
+    serviceRoleKey,
+    bucket,
+  };
+}

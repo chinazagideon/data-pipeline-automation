@@ -2,6 +2,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ReferenceDateBadge } from "@/components/shared/reference-date-badge";
 import { AiInsightsPanel } from "@/features/ai-insights/ai-insights-panel";
 import { DataQualityBanner } from "@/features/data-quality/data-quality-banner";
+import { ExportMenu } from "@/features/export/export-menu";
 import { PeopleOpsSection } from "@/features/people-ops/people-ops-section";
 import { PeriodSelector } from "@/features/period-selector/period-selector";
 import { DeliverySection } from "@/features/project-delivery/delivery-section";
@@ -70,15 +71,26 @@ export default async function DashboardPage({
                 </div>
               </div>
 
-              <ReferenceDateBadge
-                referenceDate={snapshot.run?.referenceDate ?? referenceDate}
-                lastSyncedAt={
-                  snapshot.run?.updatedAt ?? snapshot.run?.executedAt ?? null
-                }
-                runStatus={
-                  snapshot.activeRun ? "running" : (snapshot.run?.status ?? null)
-                }
-              />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ReferenceDateBadge
+                  referenceDate={snapshot.run?.referenceDate ?? referenceDate}
+                  lastSyncedAt={
+                    snapshot.run?.updatedAt ?? snapshot.run?.executedAt ?? null
+                  }
+                  runStatus={
+                    snapshot.activeRun ? "running" : (snapshot.run?.status ?? null)
+                  }
+                />
+                <ExportMenu
+                  runId={snapshot.run?.id ?? null}
+                  hasMetrics={hasMetrics}
+                  isRefreshing={snapshot.activeRun !== null}
+                  lastSyncedAt={
+                    snapshot.run?.updatedAt ?? snapshot.run?.executedAt ?? null
+                  }
+                  periodLabel={selectedPeriod.shortLabel}
+                />
+              </div>
             </div>
 
             <PeriodSelector

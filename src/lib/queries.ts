@@ -1,6 +1,13 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getFallbackReferenceDate } from "@/lib/env";
-import { isIsoDateString, type ResolvedPeriodWindow } from "@/lib/dates";
+import {
+  formatDateRangeLabel,
+  isIsoDateString,
+  isPresetPeriodKey,
+  resolveCustomWindow,
+  resolvePresetWindow,
+  type ResolvedPeriodWindow,
+} from "@/lib/dates";
 import {
   aiInsightsRowSchema,
   dataQualityWarningRowSchema,
@@ -102,6 +109,48 @@ export async function getReportRunById(
 const COMPLETED_STATUSES = ["completed", "success", "succeeded"] as const;
 const RUNNING_STATUSES = ["running", "pending", "in_progress"] as const;
 
+export function isCompletedRunStatus(status: string): boolean {
+  const normalized = status.trim().toLowerCase();
+  return (COMPLETED_STATUSES as readonly string[]).includes(normalized);
+}
+
+function buildResolvedPeriodFromRun(run: ReportRunMeta): ResolvedPeriodWindow {
+  if (isPresetPeriodKey(run.periodKey)) {
+    const preset = resolvePresetWindow(run.periodKey, run.referenceDate);
+    return {
+      ...preset,
+      periodStart: run.periodStart,
+      periodEnd: run.periodEnd,
+      label:
+        run.periodLabel ||
+        `${preset.shortLabel} (${formatDateRangeLabel(run.periodStart, run.periodEnd)})`,
+    };
+  }
+
+  if (isIsoDateString(run.periodStart) && isIsoDateString(run.periodEnd)) {
+    const custom = resolveCustomWindow(
+      run.periodStart,
+      run.periodEnd,
+      run.referenceDate,
+    );
+    return {
+      ...custom,
+      dbPeriodKey: run.periodKey,
+      label: run.periodLabel || custom.label,
+    };
+  }
+
+  return {
+    periodKey: "custom",
+    dbPeriodKey: run.periodKey,
+    shortLabel: run.periodLabel || run.periodKey,
+    label: run.periodLabel || run.periodKey,
+    periodStart: run.periodStart,
+    periodEnd: run.periodEnd,
+    referenceDate: run.referenceDate,
+  };
+}
+
 function mapReportRun(raw: unknown): ReportRunMeta {
   const parsed = reportRunRowSchema.parse(raw);
   return {
@@ -185,28 +234,11 @@ async function findRunsForPeriod(
   return { completedRun, activeRun };
 }
 
-/**
- * Fetches the full period snapshot from the 4 summary tables in parallel
- * (latest completed report_runs -> period_metrics + ai_insights + data_quality_warnings).
- */
-export async function getDashboardSnapshot(
+async function hydrateSnapshotForRun(
+  run: ReportRunMeta,
   selectedPeriod: ResolvedPeriodWindow,
+  activeRun: ReportRunMeta | null,
 ): Promise<DashboardSnapshot> {
-  const { completedRun: run, activeRun } = await findRunsForPeriod(selectedPeriod);
-
-  if (!run) {
-    return {
-      selectedPeriod,
-      run: null,
-      activeRun,
-      sales: null,
-      delivery: null,
-      peopleOps: null,
-      aiInsights: null,
-      warnings: [],
-    };
-  }
-
   const supabase = createSupabaseServerClient();
 
   const [metricsRes, insightsRes, warningsRes] = await Promise.all([
@@ -323,4 +355,51 @@ export async function getDashboardSnapshot(
     aiInsights,
     warnings,
   };
+}
+
+/**
+ * Fetches the full period snapshot from the 4 summary tables in parallel
+ * (latest completed report_runs -> period_metrics + ai_insights + data_quality_warnings).
+ */
+export async function getDashboardSnapshot(
+  selectedPeriod: ResolvedPeriodWindow,
+): Promise<DashboardSnapshot> {
+  const { completedRun: run, activeRun } = await findRunsForPeriod(selectedPeriod);
+
+  if (!run) {
+    return {
+      selectedPeriod,
+      run: null,
+      activeRun,
+      sales: null,
+      delivery: null,
+      peopleOps: null,
+      aiInsights: null,
+      warnings: [],
+    };
+  }
+
+  return hydrateSnapshotForRun(run, selectedPeriod, activeRun);
+}
+
+/**
+ * Fetches a full snapshot pinned to a specific report_runs.id.
+ * Returns { run: null, snapshot: null } if the run does not exist,
+ * or { run, snapshot: null } if the run is not yet completed.
+ */
+export async function getDashboardSnapshotByRunId(runId: string): Promise<{
+  run: ReportRunMeta | null;
+  snapshot: DashboardSnapshot | null;
+}> {
+  const run = await getReportRunById(runId);
+  if (!run) {
+    return { run: null, snapshot: null };
+  }
+  if (!isCompletedRunStatus(run.status)) {
+    return { run, snapshot: null };
+  }
+
+  const selectedPeriod = buildResolvedPeriodFromRun(run);
+  const snapshot = await hydrateSnapshotForRun(run, selectedPeriod, null);
+  return { run, snapshot };
 }
