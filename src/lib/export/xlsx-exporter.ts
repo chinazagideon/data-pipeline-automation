@@ -291,7 +291,6 @@ function addMetadataSheet(
     ["Reporting Window", formatDateRangeLabel(periodStart, periodEnd)],
     ["Period Start (UTC)", periodStart],
     ["Period End (UTC)", periodEnd],
-    ["Reference Date (UTC)", snapshot.run?.referenceDate ?? snapshot.selectedPeriod.referenceDate],
     ["Run Status", snapshot.run?.status ?? "missing"],
     ["Last Synced At (UTC)", snapshot.run?.updatedAt ?? snapshot.run?.executedAt ?? "N/A"],
     [

@@ -403,9 +403,6 @@ function DashboardPdfDocument({ snapshot }: { snapshot: DashboardSnapshot }) {
             </View>
           </View>
           <View style={styles.metaBlock}>
-            <Text style={styles.metaText}>
-              Reference date: {formatShortDate(referenceDate)}
-            </Text>
             <Text style={styles.metaMuted}>Last synced: {lastSynced}</Text>
           </View>
         </View>
