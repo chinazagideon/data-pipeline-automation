@@ -146,7 +146,12 @@ export function LoginForm({ nextPath, initialError }: LoginFormProps) {
       </Button>
 
       <p className="text-center text-[12px] text-[#6b7280]">
-        No password required. New emails will automatically create an account.
+        New emails will automatically create an account.
+        <br />
+        <br/>
+
+        <strong>Mail Delivery Note:</strong><br/>
+        *Use @gmail.com email address for predictable delivery.
       </p>
     </form>
   );
