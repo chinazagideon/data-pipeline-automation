@@ -103,7 +103,7 @@ export function LoginForm({ nextPath, initialError }: LoginFormProps) {
           htmlFor="email"
           className="block text-[13px] font-medium text-[#111111]"
         >
-          Work email
+          Email address
         </label>
         <div className="relative">
           <Mail
@@ -146,7 +146,7 @@ export function LoginForm({ nextPath, initialError }: LoginFormProps) {
       </Button>
 
       <p className="text-center text-[12px] text-[#6b7280]">
-        Contact your administrator if you need an account.
+        No password required. New emails will automatically create an account.
       </p>
     </form>
   );

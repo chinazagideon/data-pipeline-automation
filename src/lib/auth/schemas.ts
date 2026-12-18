@@ -16,7 +16,14 @@ export const emailConfirmQuerySchema = z.union([
   }),
   z.object({
     token_hash: z.string().min(1, "Missing verification token"),
-    type: z.enum(["invite", "magiclink", "email", "recovery", "email_change"]),
+    type: z.enum([
+      "signup",
+      "invite",
+      "magiclink",
+      "email",
+      "recovery",
+      "email_change",
+    ]),
     next: z.string().optional(),
   }),
 ]);

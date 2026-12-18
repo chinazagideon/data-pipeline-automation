@@ -14,22 +14,8 @@ export interface RequestMagicLinkState {
   message?: string;
 }
 
-const GENERIC_MAGIC_LINK_SENT_MESSAGE =
-  "If your email is invited to Koya Talent Operations, a sign-in link has been sent. Open the link in your email to continue.";
-
-function isInviteOnlyRejection(error: {
-  code?: string;
-  status?: number;
-  message: string;
-}): boolean {
-  const msg = error.message.toLowerCase();
-  return (
-    error.code === "otp_disabled" ||
-    error.code === "signup_disabled" ||
-    msg.includes("signups not allowed") ||
-    msg.includes("user not found")
-  );
-}
+const MAGIC_LINK_SENT_MESSAGE =
+  "We've sent a sign-in link to your email. Open the link to sign in or finish creating your account.";
 
 function isRateLimitError(error: {
   code?: string;
@@ -104,21 +90,12 @@ export async function requestMagicLinkAction(
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        shouldCreateUser: false,
+        shouldCreateUser: true,
         ...(confirmUrl ? { emailRedirectTo: confirmUrl.toString() } : {}),
       },
     });
 
     if (error) {
-      if (isInviteOnlyRejection(error)) {
-        // Avoid enumerating whether an email exists in the invite list
-        return {
-          status: "sent",
-          email,
-          message: GENERIC_MAGIC_LINK_SENT_MESSAGE,
-        };
-      }
-
       if (isRateLimitError(error)) {
         return {
           status: "error",
@@ -148,7 +125,7 @@ export async function requestMagicLinkAction(
     return {
       status: "sent",
       email,
-      message: GENERIC_MAGIC_LINK_SENT_MESSAGE,
+      message: MAGIC_LINK_SENT_MESSAGE,
     };
   } catch (err) {
     console.error(

@@ -42,6 +42,13 @@ describe("auth schemas", () => {
     expect(
       emailConfirmQuerySchema.safeParse({
         token_hash: "abc123",
+        type: "signup",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      emailConfirmQuerySchema.safeParse({
+        token_hash: "abc123",
         type: "invite",
       }).success,
     ).toBe(true);

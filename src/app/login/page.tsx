@@ -53,7 +53,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             Koya Talent Operations
           </h1>
           <p className="mt-1 text-[13.5px] text-[#6b7280]">
-            Sign in with your invited work email
+            Enter your email to sign in or create an account
           </p>
         </div>
 
