@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CalendarRange,
+  Info,
   Loader2,
   RefreshCw,
 } from "lucide-react";
@@ -27,6 +28,7 @@ type SyncState =
   | { phase: "idle" }
   | { phase: "triggering" }
   | { phase: "streaming"; runId: string; status: string }
+  | { phase: "blocked"; message: string }
   | { phase: "error"; message: string };
 
 const PRESET_TABS: { key: PresetPeriodKey; label: string }[] = [
@@ -168,9 +170,20 @@ export function PeriodSelector({
         });
 
         const payload = (await res.json().catch(() => ({}))) as {
-          runId?: string;
+          runId?: string | null;
+          status?: "running" | "blocked";
+          periodLabel?: string | null;
           error?: string;
         };
+
+        if (res.ok && payload.status === "blocked") {
+          const label = payload.periodLabel || "the selected date range";
+          setSyncState({
+            phase: "blocked",
+            message: `No matching data found for ${label}. Try a different date range.`,
+          });
+          return;
+        }
 
         if (!res.ok || !payload.runId) {
           setSyncState({
@@ -224,6 +237,9 @@ export function PeriodSelector({
   const handleSelectPreset = (key: PresetPeriodKey) => {
     setShowCustom(false);
     setCustomError(null);
+    if (syncState.phase === "blocked" || syncState.phase === "error") {
+      setSyncState({ phase: "idle" });
+    }
     router.push(`/?period=${key}`);
   };
 
@@ -238,6 +254,9 @@ export function PeriodSelector({
       return;
     }
     setCustomError(null);
+    if (syncState.phase === "blocked" || syncState.phase === "error") {
+      setSyncState({ phase: "idle" });
+    }
     const params = new URLSearchParams({
       period: "custom",
       start: customStart,
@@ -381,6 +400,25 @@ export function PeriodSelector({
               ? `Triggering workflow for ${selectedPeriod.label}…`
               : `Workflow (${syncState.status}) — Dashboard will be updated shortly.`}
           </span>
+        </div>
+      ) : null}
+
+      {syncState.phase === "blocked" ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]"
+        >
+          <div className="flex items-center gap-2">
+            <Info className="h-4 w-4 shrink-0" />
+            <span>{syncState.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSyncState({ phase: "idle" })}
+            className="text-[12px] font-medium underline cursor-pointer"
+          >
+            Dismiss
+          </button>
         </div>
       ) : null}
 

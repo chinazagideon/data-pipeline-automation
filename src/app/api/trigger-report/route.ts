@@ -9,12 +9,29 @@ export const dynamic = "force-dynamic";
 
 const N8N_TRIGGER_TIMEOUT_MS = 15_000;
 
+const nullableUuidSchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (trimmed === "" || trimmed.toLowerCase() === "null") return null;
+      return trimmed;
+    }
+    return value;
+  },
+  z.string().uuid().nullable(),
+);
+
 const n8nWebhookResponseSchema = z
   .object({
-    run_id: z.string().uuid().optional(),
-    id: z.string().uuid().optional(),
-    runId: z.string().uuid().optional(),
-    status: z.string().optional(),
+    run_id: nullableUuidSchema.optional(),
+    id: nullableUuidSchema.optional(),
+    runId: nullableUuidSchema.optional(),
+    status: z
+      .string()
+      .transform((value) => value.trim().toLowerCase())
+      .pipe(z.enum(["running", "blocked"])),
+    period_label: z.string().nullish(),
   })
   .passthrough();
 
@@ -130,12 +147,46 @@ export async function POST(request: Request) {
     }
 
     const parsedResponse = n8nWebhookResponseSchema.safeParse(parsedJson);
-    const runId = parsedResponse.success
-      ? (parsedResponse.data.run_id ??
-          parsedResponse.data.runId ??
-          parsedResponse.data.id ??
-          null)
-      : null;
+    if (!parsedResponse.success) {
+      console.error(
+        JSON.stringify({
+          trace_id: traceId,
+          component: "api/trigger-report",
+          operation: "parse_n8n_response",
+          error_code: "INVALID_N8N_RESPONSE",
+          period_key: parsedBody.data.period_key,
+          details: parsedResponse.error.flatten().fieldErrors,
+        }),
+      );
+      return NextResponse.json(
+        {
+          error: "Workflow returned an unexpected response",
+          traceId,
+        },
+        { status: 502 },
+      );
+    }
+
+    const { status, period_label } = parsedResponse.data;
+    const periodLabel = period_label?.trim() || null;
+    const runId =
+      parsedResponse.data.run_id ??
+      parsedResponse.data.runId ??
+      parsedResponse.data.id ??
+      null;
+
+    if (status === "blocked") {
+      return NextResponse.json(
+        {
+          runId,
+          periodKey: parsedBody.data.period_key,
+          periodLabel,
+          status: "blocked",
+          traceId,
+        },
+        { status: 200 },
+      );
+    }
 
     if (!runId) {
       console.error(
@@ -160,7 +211,8 @@ export async function POST(request: Request) {
       {
         runId,
         periodKey: parsedBody.data.period_key,
-        status: parsedResponse.success ? (parsedResponse.data.status ?? "running") : "running",
+        periodLabel,
+        status: "running",
         traceId,
       },
       { status: 202 },

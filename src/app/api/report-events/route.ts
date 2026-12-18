@@ -13,7 +13,12 @@ const KEEPALIVE_INTERVAL_MS = 15_000;
 const runIdSchema = z.string().uuid("runId must be a valid UUID");
 
 const TERMINAL_SUCCESS_STATUSES = new Set(["completed", "success", "succeeded"]);
-const TERMINAL_FAILURE_STATUSES = new Set(["failed", "error", "cancelled"]);
+const TERMINAL_FAILURE_STATUSES = new Set([
+  "failed",
+  "error",
+  "cancelled",
+  "blocked",
+]);
 
 function classifyRunStatus(
   status: string,
