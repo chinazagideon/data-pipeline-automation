@@ -379,7 +379,7 @@ export function PeriodSelector({
           <span>
             {syncState.phase === "triggering"
               ? `Triggering workflow for ${selectedPeriod.label}…`
-              : `Workflow running (${syncState.status}) — waiting for live completion via SSE…`}
+              : `Workflow (${syncState.status}) — Dashboard will be updated shortly.`}
           </span>
         </div>
       ) : null}

@@ -64,13 +64,6 @@ export async function generateCsvExport(
     {
       section: "Metadata",
       category: "Report Run",
-      metric: "Reference Date",
-      value: snapshot.run?.referenceDate ?? snapshot.selectedPeriod.referenceDate,
-      notes: "ISO date (UTC)",
-    },
-    {
-      section: "Metadata",
-      category: "Report Run",
       metric: "Run Status",
       value: snapshot.run?.status ?? "missing",
       notes: snapshot.activeRun
